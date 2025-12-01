@@ -12,6 +12,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _indiceNavegacion = 0;
+  int _categoriaSeleccionada = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -22,9 +23,7 @@ class _HomeScreenState extends State<HomeScreen> {
       body: Column(
         children: [
           // Contenido principal (se expande)
-          Expanded(
-            child: _buildContenidoPrincipal(),
-          ),
+          Expanded(child: _buildContenidoPrincipal()),
           // Barra de navegación (altura fija)
           BarraNavegacion(
             indiceActual: _indiceNavegacion,
@@ -42,7 +41,7 @@ class _HomeScreenState extends State<HomeScreen> {
   PreferredSizeWidget _buildAppBar(BuildContext context) {
     // MEDIAQUERY: Obtener información del dispositivo
     final screenWidth = MediaQuery.of(context).size.width;
-    
+
     return AppBar(
       backgroundColor: Colors.white,
       elevation: 0,
@@ -53,10 +52,7 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(width: 8),
           const Text(
             'Mi Tienda',
-            style: TextStyle(
-              color: Colors.black,
-              fontWeight: FontWeight.bold,
-            ),
+            style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
           ),
           // Mostrar ancho de pantalla (para debug/aprendizaje)
           const Spacer(),
@@ -68,10 +64,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             child: Text(
               '${screenWidth.toInt()}px',
-              style: TextStyle(
-                color: Colors.blue[700],
-                fontSize: 12,
-              ),
+              style: TextStyle(color: Colors.blue[700], fontSize: 12),
             ),
           ),
         ],
@@ -86,6 +79,34 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildContenidoPrincipal() {
+    // LAYOUTBUILDER: Detectar ancho disponible para layout responsivo
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Si el ancho es >= 900px (desktop), usar Row con sidebar
+        if (constraints.maxWidth >= 900) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Sidebar con categorías (ancho fijo 250px)
+              _buildSidebar(),
+              // Contenido principal envuelto en Expanded
+              Expanded(
+                child: _buildContenidoScrollable(
+                  mostrarCategoriasHorizontales: false,
+                ),
+              ),
+            ],
+          );
+        }
+        // Si el ancho es < 900px (móvil), mantener layout actual
+        return _buildContenidoScrollable(mostrarCategoriasHorizontales: true);
+      },
+    );
+  }
+
+  Widget _buildContenidoScrollable({
+    required bool mostrarCategoriasHorizontales,
+  }) {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -94,16 +115,15 @@ class _HomeScreenState extends State<HomeScreen> {
           // Encabezado
           _buildEncabezado(),
           const SizedBox(height: 20),
-          // Categorías (scroll horizontal)
-          _buildCategorias(),
-          const SizedBox(height: 20),
+          // Categorías horizontales solo en móvil
+          if (mostrarCategoriasHorizontales) ...[
+            _buildCategorias(),
+            const SizedBox(height: 20),
+          ],
           // Título de sección
           const Text(
             'Productos Destacados',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-            ),
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 16),
           // Grid de productos (RESPONSIVO)
@@ -111,6 +131,119 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
     );
+  }
+
+  Widget _buildSidebar() {
+    final categorias = ['Todos', 'Electrónica', 'Fotografía', 'Accesorios'];
+
+    return Container(
+      width: 250,
+      height: double.infinity,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border(right: BorderSide(color: Colors.grey[300]!)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Título del sidebar
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(
+              'Categorías',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Colors.grey[800],
+              ),
+            ),
+          ),
+          const Divider(height: 1),
+          // Lista de categorías con ListTile
+          Expanded(
+            child: ListView.builder(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              itemCount: categorias.length,
+              itemBuilder: (context, index) {
+                final esSeleccionado = index == _categoriaSeleccionada;
+                return Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(8),
+                      hoverColor: Colors.blue[50],
+                      splashColor: Colors.blue[100],
+                      highlightColor: Colors.blue[50],
+                      onTap: () {
+                        setState(() {
+                          _categoriaSeleccionada = index;
+                        });
+                      },
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: esSeleccionado
+                              ? Colors.blue[100]
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: ListTile(
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          leading: Icon(
+                            _getIconoCategoria(categorias[index]),
+                            color: esSeleccionado
+                                ? Colors.blue[700]
+                                : Colors.grey[600],
+                          ),
+                          title: Text(
+                            categorias[index],
+                            style: TextStyle(
+                              fontWeight: esSeleccionado
+                                  ? FontWeight.bold
+                                  : FontWeight.normal,
+                              color: esSeleccionado
+                                  ? Colors.blue[700]
+                                  : Colors.black87,
+                            ),
+                          ),
+                          trailing: esSeleccionado
+                              ? Icon(
+                                  Icons.check_circle,
+                                  color: Colors.blue[700],
+                                  size: 20,
+                                )
+                              : null,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  IconData _getIconoCategoria(String categoria) {
+    switch (categoria) {
+      case 'Todos':
+        return Icons.grid_view;
+      case 'Electrónica':
+        return Icons.devices;
+      case 'Fotografía':
+        return Icons.camera_alt;
+      case 'Accesorios':
+        return Icons.headphones;
+      default:
+        return Icons.category;
+    }
   }
 
   Widget _buildEncabezado() {
@@ -165,10 +298,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: 8),
                 const Text(
                   'Hasta 50% de descuento',
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 14,
-                  ),
+                  style: TextStyle(color: Colors.white70, fontSize: 14),
                 ),
                 const SizedBox(height: 12),
                 ElevatedButton(
@@ -176,7 +306,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.white,
                     foregroundColor: Colors.blue,
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 12,
+                    ),
                   ),
                   child: const Text('Ver ofertas'),
                 ),
@@ -230,7 +363,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildCategorias() {
     final categorias = ['Todos', 'Electrónica', 'Fotografía', 'Accesorios'];
-    
+
     return SizedBox(
       height: 40,
       // ROW con scroll horizontal
@@ -269,7 +402,7 @@ class _HomeScreenState extends State<HomeScreen> {
         // Calcular columnas según el ancho disponible
         int columnas;
         double childAspectRatio;
-        
+
         if (constraints.maxWidth >= 1200) {
           // Desktop grande: 4 columnas
           columnas = 4;
@@ -306,4 +439,3 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 }
-
