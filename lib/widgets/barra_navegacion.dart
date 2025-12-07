@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/mock_cart_service.dart';
 
 class BarraNavegacion extends StatelessWidget {
   final int indiceActual;
@@ -40,7 +41,9 @@ class BarraNavegacion extends StatelessWidget {
 
   Widget _buildBotonNav(int indice, IconData icono, String label) {
     final bool estaActivo = indice == indiceActual;
-    
+    final cartService = MockCartService();
+    final int cartItemCount = cartService.itemCount;
+
     // EXPANDED: Distribuye el espacio equitativamente entre todos los botones
     return Expanded(
       child: GestureDetector(
@@ -51,11 +54,25 @@ class BarraNavegacion extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                icono,
-                color: estaActivo ? Colors.blue : Colors.grey,
-                size: 26,
-              ),
+              // Si es el carrito (índice 3) y hay items, mostrar badge
+              if (indice == 3 && cartItemCount > 0)
+                Badge(
+                  label: Text(
+                    cartItemCount > 99 ? '99+' : '$cartItemCount',
+                    style: const TextStyle(fontSize: 10),
+                  ),
+                  child: Icon(
+                    icono,
+                    color: estaActivo ? Colors.blue : Colors.grey,
+                    size: 26,
+                  ),
+                )
+              else
+                Icon(
+                  icono,
+                  color: estaActivo ? Colors.blue : Colors.grey,
+                  size: 26,
+                ),
               const SizedBox(height: 4),
               Text(
                 label,

@@ -51,10 +51,34 @@ class ProductoCard extends StatelessWidget {
                         top: Radius.circular(16),
                       ),
                     ),
-                    child: Icon(
-                      _getIcono(producto.imagenUrl),
-                      size: 60,
-                      color: Colors.grey[600],
+                    child: ClipRRect(
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(16),
+                      ),
+                      child: Image.network(
+                        producto.imagenUrl,
+                        fit: BoxFit.cover,
+                        loadingBuilder: (context, child, loadingProgress) {
+                          if (loadingProgress == null) return child;
+                          return Center(
+                            child: CircularProgressIndicator(
+                              value: loadingProgress.expectedTotalBytes != null
+                                  ? loadingProgress.cumulativeBytesLoaded /
+                                      loadingProgress.expectedTotalBytes!
+                                  : null,
+                            ),
+                          );
+                        },
+                        errorBuilder: (context, error, stackTrace) {
+                          return const Center(
+                            child: Icon(
+                              Icons.image_not_supported,
+                              size: 40,
+                              color: Colors.grey,
+                            ),
+                          );
+                        },
+                      ),
                     ),
                   ),
                 ),
@@ -142,25 +166,5 @@ class ProductoCard extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  // Metodo auxiliar para obtener iconos
-  IconData _getIcono(String tipo) {
-    switch (tipo) {
-      case 'laptop':
-        return Icons.laptop;
-      case 'headphones':
-        return Icons.headphones;
-      case 'watch':
-        return Icons.watch;
-      case 'camera':
-        return Icons.camera_alt;
-      case 'keyboard':
-        return Icons.keyboard;
-      case 'mouse':
-        return Icons.mouse;
-      default:
-        return Icons.shopping_bag;
-    }
   }
 }
